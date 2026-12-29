@@ -38,7 +38,9 @@ always know whether to go on.
    listens, which is what you want at this point.
 3. Flash it and open the log.
 
-**Pass:** the log shows the radio starting and no `Radio initialization failed` error.
+**Pass:** the log shows `io-homecontrol initialized on 868.95 MHz` and no
+`Radio initialization failed` error. The configuration block above it lists
+`Authentication: off` - right for now.
 **Fail:** almost always wrong pins. Compare them with the table in the example
 or in [Hardware bring-up](HARDWARE-BRINGUP.md).
 
@@ -62,16 +64,17 @@ watch which address appears.
 
 ## Step 4: get a system key
 
-You need a key the product will accept. There are two ways:
+Give the board its own new key: generate 16 random bytes, for example with
+`python3 -c "import secrets; print(secrets.token_hex(16))"`. In Step 5 you pair
+the board as an additional remote, and your existing remotes keep working with
+their own key.
 
-- **Give the board its own new key (recommended).** Generate 16 random bytes,
-  for example with `python3 -c "import secrets; print(secrets.token_hex(16))"`,
-  and pair the board as an additional remote in Step 5. Your existing remotes
-  keep their own key and keep working.
-- **Copy the key of an existing 1W remote.** Set `key_capture: true`, put the
-  remote in its key-copy mode as its manual describes, and read the key from the
-  log. Switch `key_capture` off straight afterwards: the key is in the log in
-  clear text.
+> [!TIP]
+> Advanced: `key_capture: true` logs the key an existing 1W remote sends while
+> it pairs. That is useful for analysis, but it does not save you Step 5 - the
+> product learns a remote by its address *and* key, and the board has its own
+> address. Switch `key_capture` off straight afterwards: the key is in the log
+> in clear text.
 
 Put the key in `secrets.yaml`, never in the main file:
 
@@ -98,8 +101,6 @@ Setting the key also switches on authenticated sending.
 
 ## Step 5: pair the board with the product
 
-Only needed if you generated a new key in Step 4.
-
 1. Add a pairing button, kept off the everyday dashboard:
 
    ```yaml
@@ -112,7 +113,8 @@ Only needed if you generated a new key in Step 4.
    ```
 
 2. Put the product into its learn mode as its manual describes (often called
-   "add a remote control"). This usually involves the existing remote.
+   "add a remote control"). This usually involves the existing remote - on a
+   Velux KLI 31x wall switch, for example, the gear button on its back.
 3. Press the pairing button while the product is in learn mode.
 
 **Pass:** many products acknowledge with a short movement; otherwise go on to
@@ -126,8 +128,8 @@ cover:
   - platform: iown_homecontrol
     name: "Bedroom Window"
     target_address: 0x646575   # the address from Step 3
-    full_open_duration: 40s    # time it, open to closed
-    full_close_duration: 40s
+    full_open_duration: 40s    # time a full open with a stopwatch
+    full_close_duration: 40s   # and a full close
 ```
 
 Flash again, then stand next to the product and use the cover in Home
@@ -141,7 +143,7 @@ Assistant: open, stop, close, then a position such as 50 %.
 |--------------|-------------|------------|
 | Nothing in the log when you press the remote | Wrong pins, wrong frequency or no antenna | Steps 1 and 2 |
 | Frames arrive, but the product ignores your commands | Wrong `target_address`, or the board is not paired | Steps 3 and 5 |
-| The *MAC Errors* sensor goes up when you press the original remote | The board's key differs from the remote's | Expected with a new key of your own; if you copied the remote's key, the copy is wrong |
+| The *MAC Errors* sensor goes up when you press the original remote | The board's key differs from the remote's | Expected: your board has its own key. Only frames from the board's own pairings verify |
 | `'target_address' is a required option` | The cover has no address | Add the address from Step 3 |
 | The dashboard says closed, the window is open | 1W products do not report back; someone used the remote | Expected - see [Safe automation](SAFE-AUTOMATION.md) |
 

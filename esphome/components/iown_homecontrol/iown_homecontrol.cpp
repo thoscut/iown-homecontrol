@@ -235,7 +235,16 @@ void IOWNHomeControlComponent::dump_config() {
   }
   ESP_LOGCONFIG(TAG, "  Source Address: 0x%06X", static_cast<unsigned int>(this->source_address_));
   ESP_LOGCONFIG(TAG, "  Mode: %s", this->two_way_ ? "2W (challenge-response)" : "1W (rolling code)");
-  ESP_LOGCONFIG(TAG, "  Encryption: %s", this->encryption_enabled_ ? "enabled" : "disabled");
+  // The option is called encryption_enabled for historical reasons, but
+  // io-homecontrol only signs frames; anyone in range can read them. Say what
+  // it is, so nobody reads "enabled" as "private".
+  ESP_LOGCONFIG(TAG, "  Authentication: %s",
+                this->encryption_enabled_ ? "on (frames are signed, not encrypted)" : "off");
+  if (!this->encryption_enabled_) {
+    // Not a warning: listen-only setups run like this on purpose.
+    ESP_LOGCONFIG(TAG, "    Paired actuators ignore unauthenticated commands; set system_key");
+    ESP_LOGCONFIG(TAG, "    to drive them.");
+  }
   ESP_LOGCONFIG(TAG, "  ACEI: 0x%02X", this->acei_);
   ESP_LOGCONFIG(TAG, "  Originator: 0x%02X", this->originator_);
   ESP_LOGCONFIG(TAG, "  Position feedback: %s", this->position_feedback_ ? "enabled" : "disabled");

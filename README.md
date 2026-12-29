@@ -210,7 +210,8 @@ button:
 > needs its own `target_address`; it used to fall back silently to the broadcast
 > address `0x00003F`, which moves every paired product. And a configured
 > `system_key` now turns authenticated sending on; add
-> `encryption_enabled: false` only if you really want plain frames.
+> `encryption_enabled: false` only if you really want plain frames. The
+> [changelog](CHANGELOG.md) lists every change that affects your configuration.
 
 > [!CAUTION]
 > Before you let Home Assistant move a window on its own, read

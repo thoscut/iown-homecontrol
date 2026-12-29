@@ -40,6 +40,7 @@ exclude_docs: | # Files to exclude from the built site.
 # draft_docs: # Draft files are available during 'mkdocs serve' but not in 'mkdocs build'.
 nav:
   # - Home: README.md
+  - Getting Started: GETTING-STARTED.md
   - Protocol:
       - Layer 1: radio.md
       - Layer 2: linklayer.md

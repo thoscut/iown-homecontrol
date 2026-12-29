@@ -27,6 +27,12 @@ void IOWNSensor::update() {
   if (this->crc_errors_sensor_ != nullptr) {
     this->crc_errors_sensor_->publish_state(this->hub_->crc_errors());
   }
+  if (this->mac_errors_sensor_ != nullptr) {
+    this->mac_errors_sensor_->publish_state(this->hub_->mac_errors());
+  }
+  if (this->replay_errors_sensor_ != nullptr) {
+    this->replay_errors_sensor_->publish_state(this->hub_->replay_errors());
+  }
   if (this->rolling_code_sensor_ != nullptr) {
     this->rolling_code_sensor_->publish_state(this->hub_->rolling_code());
   }
@@ -38,6 +44,8 @@ void IOWNSensor::dump_config() {
   LOG_SENSOR("  ", "RSSI", this->rssi_sensor_);
   LOG_SENSOR("  ", "Frames received", this->frames_received_sensor_);
   LOG_SENSOR("  ", "CRC errors", this->crc_errors_sensor_);
+  LOG_SENSOR("  ", "MAC errors", this->mac_errors_sensor_);
+  LOG_SENSOR("  ", "Replay errors", this->replay_errors_sensor_);
   LOG_SENSOR("  ", "Rolling code", this->rolling_code_sensor_);
 }
 

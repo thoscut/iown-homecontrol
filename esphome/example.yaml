@@ -115,8 +115,8 @@ iown_homecontrol:
 cover:
   - platform: iown_homecontrol
     name: "Living Room Blind"
-    # REPLACE with the actuator's own 3-byte node address (see "Find your
-    # actuator's address" in docs/GETTING-STARTED.md). 0x00003F is the
+    # REPLACE with the actuator's own 3-byte node address (Step 3 of
+    # docs/GETTING-STARTED.md shows how to find it). 0x00003F is the
     # broadcast address and moves every paired actuator at once - the
     # component warns if you use it.
     target_address: 0x123456
@@ -144,6 +144,10 @@ sensor:
       name: "io-homecontrol Frames Received"
     crc_errors:
       name: "io-homecontrol CRC Errors"
+    # Goes up when a frame's MAC does not match system_key - the first thing
+    # to look at when an actuator ignores you or a copied key may be wrong.
+    mac_errors:
+      name: "io-homecontrol MAC Errors"
 
 # WiFi configuration
 wifi:

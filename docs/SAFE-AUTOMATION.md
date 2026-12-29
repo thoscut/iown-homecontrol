@@ -6,9 +6,10 @@ the dashboard can show it closed while it is not. This page is about the habits
 that keep an automation from surprising the people in the room. Read it before
 you write your first automation, not after the first surprise.
 
-None of this replaces the manufacturer's safety instructions. Velux and Somfy
-actuators have their own obstacle detection and rain handling, and those keep
-working whatever this project sends.
+None of this replaces the manufacturer's safety instructions. Many Velux and
+Somfy actuators have their own obstacle detection and rain handling; where they
+do, those keep working whatever this project sends. Check your product's manual
+for what yours has.
 
 ## What the dashboard shows is an estimate
 
@@ -43,9 +44,13 @@ products do not.
    `target_address` and warns when you use broadcast on purpose.
 4. **Leave the original remote in place.** It is your fallback when Wi-Fi, Home
    Assistant or this firmware is down. Do not unpair it to "clean up".
-5. **Make the person in the room win.** A command from the wall switch should not
-   be undone a minute later by a schedule. In Home Assistant, a condition such as
-   "only if the cover has not changed in the last 30 minutes" is enough.
+5. **Make the person in the room win.** A press on the wall switch should not be
+   undone a minute later by a schedule. Home Assistant does not see that press -
+   the original remote talks to the actuator, not to this gateway - so the cover
+   state will not tell you about it. Let each automation fire once at a fixed
+   moment instead of re-sending its position every few minutes, and give people
+   a way to pause automations, such as an `input_boolean` you check in every
+   window automation.
 6. **Use the actuator's own safety features.** A Velux window with a rain sensor
    closes on rain by itself. Your automation is a second line, not the first.
 7. **Test with someone watching.** Run a new automation once by hand while you

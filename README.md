@@ -10,6 +10,15 @@
 
 </div>
 
+## Start here
+
+| You want to ... | Read |
+|---|---|
+| move your Velux or Somfy product from Home Assistant | [Getting started](docs/GETTING-STARTED.md), then [Automating safely](docs/SAFE-AUTOMATION.md) |
+| understand how io-homecontrol works | [Documentation](docs/README.md): radio, link layer, commands |
+| help with hardware tests | [Hardware bring-up](docs/HARDWARE-BRINGUP.md) |
+| know what is finished and what is not | [Production readiness](PRODUCTION_READINESS.md) |
+
 ## Status
 
 > **Current: Beta** — the protocol layer is verified against the captures in
@@ -136,7 +145,9 @@ are supported. The 2W challenge-response handshake is wired in behind
 `two_way: true`: the component challenges the actuator and MACs each command
 against that session.
 
-Add this to your ESPHome YAML configuration:
+New to this? [Getting started](docs/GETTING-STARTED.md) walks through the
+whole path, from flashing the board to a product that moves. The short version:
+add this to your ESPHome YAML configuration:
 
 ```yaml
 external_components:
@@ -189,9 +200,17 @@ from a button lambda (`send_1w_remove()` unpairs):
 button:
   - platform: template
     name: "Pair io-homecontrol actuator"
+    entity_category: config   # keeps it off the everyday dashboard
     on_press:
       - lambda: 'id(iohc_hub).send_1w_pairing();'
 ```
+
+> [!NOTE]
+> **Upgrading from an earlier version?** Two defaults changed. Every cover now
+> needs its own `target_address`; it used to fall back silently to the broadcast
+> address `0x00003F`, which moves every paired product. And a configured
+> `system_key` now turns authenticated sending on; add
+> `encryption_enabled: false` only if you really want plain frames.
 
 > [!CAUTION]
 > Before you let Home Assistant move a window on its own, read

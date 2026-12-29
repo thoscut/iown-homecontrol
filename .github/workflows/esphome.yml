@@ -84,6 +84,52 @@ jobs:
           esphome config example-velux.yaml
           esphome compile example-velux.yaml
 
+      - name: Check the safety defaults
+        working-directory: esphome
+        # A cover without target_address used to fall back to the broadcast
+        # address and drive every paired actuator in range; a system_key
+        # without encryption_enabled used to send unauthenticated frames that
+        # paired actuators silently ignore. Both must stay fixed.
+        run: |
+          set -euo pipefail
+          write_config() {
+            cat > safety.yaml <<EOF
+          esphome:
+            name: safety
+          esp32:
+            board: esp32dev
+            framework:
+              type: arduino
+          logger:
+          external_components:
+            - source:
+                type: local
+                path: components
+          iown_homecontrol:
+            id: hub
+            cs_pin: 18
+            rst_pin: 14
+            dio0_pin: 26
+            dio1_pin: 33
+            system_key: !secret iohc_system_key
+          cover:
+            - platform: iown_homecontrol
+              name: "Cover"
+          $1
+          EOF
+          }
+          write_config ""
+          if esphome config safety.yaml > out.txt 2>&1; then
+            echo "::error::a cover without target_address was accepted"; exit 1
+          fi
+          grep -q "target_address" out.txt
+          write_config "    target_address: 0x00003F"
+          esphome config safety.yaml > out.txt 2>&1
+          grep -q "broadcast address" out.txt
+          write_config "    target_address: 0x123456"
+          esphome config safety.yaml > out.txt 2>&1
+          grep -q "encryption_enabled: true" out.txt
+
       - name: Compile a cover-only 2W configuration
         working-directory: esphome
         # example.yaml uses both platforms, so it never noticed that the hub

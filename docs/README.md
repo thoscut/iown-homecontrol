@@ -33,7 +33,19 @@ flowchart TB
   end
 ```
 
-</div><!-- TODO Short introduction on how to use/read this documentation -->
+</div>
+
+## How to read this documentation
+
+- **You want to use it:** start with [Getting started](GETTING-STARTED.md) and
+  [Automating windows and blinds safely](SAFE-AUTOMATION.md). You do not need
+  the rest.
+- **You want to understand the protocol:** read the layers in order -
+  [radio](radio.md), [link layer](linklayer.md), [commands](commands.md) - then
+  the [security model](SECURITY-MODEL.md). The naming conventions below explain
+  the terms they use.
+- **You have a board and want to help:** [Hardware bring-up](HARDWARE-BRINGUP.md)
+  lists the questions a real capture can still settle.
 
 ---
 
@@ -74,7 +86,7 @@ flowchart TB
 
 ## Project Layout <!-- TODO Documentation/Project Layout Description -->
 
-> `scripts` - Random Scripts and CSode Snippets
+> `scripts` - Assorted scripts and code snippets
 >
 > [`scripts/renode`](https://github.com/Velocet/iown-homecontrol/blob/main/scripts/renode/README.md) - STM32 Firmware Emulation!!! (Thanks @Priveyes!)
 >

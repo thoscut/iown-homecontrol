@@ -6,9 +6,18 @@
 
 # iown-homecontrol
 
-*io-homecontrol*&reg; [Documentation](docs/README.md) & Implementation in support of<br/><a href="https://www.somfy-group.com/en-en/news/2018-01-04-somfy-launches-its-so-open-with-somfy-program-allowing-easier-access-to-smart-home-soluti">Somfy's "So Open" commitment</a><br/><br/>:trollface:
+*io-homecontrol*&reg; [Documentation](docs/README.md) & Implementation in support of<br/><a href="https://www.somfy-group.com/en-en/news/2018-01-04-somfy-launches-its-so-open-with-somfy-program-allowing-easier-access-to-smart-home-soluti">Somfy's "So Open" commitment</a>
 
 </div>
+
+## Start here
+
+| You want to ... | Read |
+|---|---|
+| move your Velux or Somfy product from Home Assistant | [Getting started](docs/GETTING-STARTED.md), then [Automating safely](docs/SAFE-AUTOMATION.md) |
+| understand how io-homecontrol works | [Documentation](docs/README.md): radio, link layer, commands |
+| help with hardware tests | [Hardware bring-up](docs/HARDWARE-BRINGUP.md) |
+| know what is finished and what is not | [Production readiness](PRODUCTION_READINESS.md) |
 
 ## Status
 
@@ -136,7 +145,9 @@ are supported. The 2W challenge-response handshake is wired in behind
 `two_way: true`: the component challenges the actuator and MACs each command
 against that session.
 
-Add this to your ESPHome YAML configuration:
+New to this? [Getting started](docs/GETTING-STARTED.md) walks through the
+whole path, from flashing the board to a product that moves. The short version:
+add this to your ESPHome YAML configuration:
 
 ```yaml
 external_components:
@@ -157,13 +168,13 @@ iown_homecontrol:
 
   # Actuators only obey authenticated frames once paired. Keep the key in
   # secrets.yaml - anyone holding it can operate every actuator you own.
-  encryption_enabled: true
+  # Setting the key also turns authenticated sending on.
   system_key: !secret iohc_system_key
 
 cover:
   - platform: iown_homecontrol
     name: "Living Room Blind"
-    target_address: 0x00003F
+    target_address: 0x123456   # REPLACE with the actuator's own address
     full_open_duration: 30s
     full_close_duration: 30s
 ```
@@ -189,9 +200,24 @@ from a button lambda (`send_1w_remove()` unpairs):
 button:
   - platform: template
     name: "Pair io-homecontrol actuator"
+    entity_category: config   # keeps it off the everyday dashboard
     on_press:
       - lambda: 'id(iohc_hub).send_1w_pairing();'
 ```
+
+> [!NOTE]
+> **Upgrading from an earlier version?** Two defaults changed. Every cover now
+> needs its own `target_address`; it used to fall back silently to the broadcast
+> address `0x00003F`, which moves every paired product. And a configured
+> `system_key` now turns authenticated sending on; add
+> `encryption_enabled: false` only if you really want plain frames. The
+> [changelog](CHANGELOG.md) lists every change that affects your configuration.
+
+> [!CAUTION]
+> Before you let Home Assistant move a window on its own, read
+> [Automating windows and blinds safely](docs/SAFE-AUTOMATION.md). The cover's
+> state is an estimate, not a measurement, and a closing window can trap
+> fingers.
 
 `key_capture: true` logs a key that a 1W controller broadcasts in key-copy mode -
 in clear text, so switch it off afterwards. With `key_capture` off, key-transfer
@@ -246,7 +272,7 @@ io-homecontrol (iohc) is a half-duplex protocol in the 868 MHz band with 2 modes
 
 ### iohc Alliance Background & History
 
-Since this is not if interest for most people this is behind a collapsed section:
+Since this is not of interest to most people, it is behind a collapsed section:
 
 <details markdown><summary>iohc Alliance Background & History</summary><br/><br/>
 
@@ -254,13 +280,13 @@ There is a low level software library that's accessible to members of the iohc a
 
 The first manufacturer id was given to *Velux*. The initial alliance consisted of *Velux*, *Somfy* and *Honeywell*. From looking at the timeline my best guess would be that Somfy "invented" a new protocol but needed a stronger partner to get a bigger market share for their newly invented protocol.
 
-The approached *Velux* and exchanged some patents. After their lawyers had a look at those patents they realized that *Honeywell* held some important patents without they would never make it to market. So they made them an offer to join the alliance in exchange for the patents as they predicted a big market share (Velux is the market leader in Europe). Honeywell only ever produced one gateway and seems to have implemented their own version of iohc named EvoHome (Protocol: Ramses II).
+They approached *Velux* and exchanged some patents. After their lawyers had a look at those patents they realized that *Honeywell* held some important patents without which they would never make it to market. So they made them an offer to join the alliance in exchange for the patents as they predicted a big market share (Velux is the market leader in Europe). Honeywell only ever produced one gateway and seems to have implemented their own version of iohc named EvoHome (Protocol: Ramses II).
 
 > Fun Facts:
 >
-> iohc is only really used in Europe. For the american market they use either RTS (433 MHz) or a 2.4GHz bastard implementation with a shitty range.
+> iohc is only really used in Europe. For the American market they use either RTS (433 MHz) or a separate 2.4 GHz implementation with a much shorter range.
 >
-> From the first 12 iohc alliance members only two use iohc to this day: *Somfy* and *Velux*. Everyone else quickly realizied that using such an obscure protocol is a dead end with no benefits which is costing them a lot of money.
+> From the first 12 iohc alliance members only two use iohc to this day: *Somfy* and *Velux*. Everyone else quickly realized that using such an obscure protocol is a dead end with no benefits which is costing them a lot of money.
 
 <!-- TODO Link to oem devices´md -->
 

@@ -29,6 +29,8 @@ class IOWNSensor : public PollingComponent {
   void set_rssi_sensor(sensor::Sensor *s) { this->rssi_sensor_ = s; }
   void set_frames_received_sensor(sensor::Sensor *s) { this->frames_received_sensor_ = s; }
   void set_crc_errors_sensor(sensor::Sensor *s) { this->crc_errors_sensor_ = s; }
+  void set_mac_errors_sensor(sensor::Sensor *s) { this->mac_errors_sensor_ = s; }
+  void set_replay_errors_sensor(sensor::Sensor *s) { this->replay_errors_sensor_ = s; }
   void set_rolling_code_sensor(sensor::Sensor *s) { this->rolling_code_sensor_ = s; }
 
  protected:
@@ -36,6 +38,8 @@ class IOWNSensor : public PollingComponent {
   sensor::Sensor *rssi_sensor_{nullptr};
   sensor::Sensor *frames_received_sensor_{nullptr};
   sensor::Sensor *crc_errors_sensor_{nullptr};
+  sensor::Sensor *mac_errors_sensor_{nullptr};
+  sensor::Sensor *replay_errors_sensor_{nullptr};
   sensor::Sensor *rolling_code_sensor_{nullptr};
 };
 

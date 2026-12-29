@@ -47,8 +47,8 @@ iown_homecontrol:
   source_address: 0x1A380B
 
   # Authentication. Actuators only obey authenticated frames once paired, so
-  # leave these commented out only for sniffing and first experiments.
-  # encryption_enabled: true
+  # leave this commented out only for sniffing and first experiments. Setting
+  # the key turns authenticated sending on by itself.
   # system_key: !secret iohc_system_key
 
   # Command metadata sent with every execute frame.
@@ -74,8 +74,9 @@ cover:
   # separate button below because it is a preset, not a percentage.
   - platform: iown_homecontrol
     name: "Roof Window"
-    # Replace with the window's real 3-byte node address (0x00003F is broadcast).
-    target_address: 0x00003F
+    # REPLACE with the window's own 3-byte node address. Never use 0x00003F
+    # (broadcast) here: the shutter below would move with the window.
+    target_address: 0x646575
     full_open_duration: 40s
     full_close_duration: 40s
     restore_mode: NO_RESTORE
@@ -83,7 +84,8 @@ cover:
   # A Velux outside roller shutter (SML). No tilt - a shutter is open/closed.
   - platform: iown_homecontrol
     name: "Roller Shutter"
-    target_address: 0x00003F
+    # REPLACE with the shutter's own node address.
+    target_address: 0x111111
     full_open_duration: 25s
     full_close_duration: 25s
     restore_mode: NO_RESTORE
@@ -93,20 +95,21 @@ cover:
 # ESPHome expands id(iohc_hub) to the hub object, so a lambda can call its
 # helpers directly. ventilate() sends Main Parameter 0xD803 (secured
 # ventilation, the window opener "airing" position); force() sends the observed
-# 0x6400 preset. Both take the actuator's node address.
+# 0x6400 preset. Both take the actuator's node address - the same one as the
+# window's cover above.
 button:
   - platform: template
     name: "Roof Window Ventilation"
     icon: "mdi:window-open-variant"
     on_press:
-      - lambda: 'id(iohc_hub).ventilate(0x00003F);'
+      - lambda: 'id(iohc_hub).ventilate(0x646575);'
 
   - platform: template
     name: "Roof Window Force"
     icon: "mdi:window-open"
     entity_category: config
     on_press:
-      - lambda: 'id(iohc_hub).force(0x00003F);'
+      - lambda: 'id(iohc_hub).force(0x646575);'
 
 # Diagnostics
 sensor:

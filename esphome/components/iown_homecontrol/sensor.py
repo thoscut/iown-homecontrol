@@ -6,6 +6,9 @@ be diagnosed from Home Assistant instead of the serial log:
   - ``rssi``            signal strength of the last accepted frame
   - ``frames_received`` frames that passed the CRC check
   - ``crc_errors``      frames dropped because the CRC did not match
+  - ``mac_errors``      frames whose MAC did not verify against system_key -
+                        the counter to watch when a key may be wrong
+  - ``replay_errors``   authenticated frames with an already-seen rolling code
   - ``rolling_code``    current 1W sequence number
 """
 
@@ -35,6 +38,15 @@ CONF_RSSI = "rssi"
 CONF_FRAMES_RECEIVED = "frames_received"
 CONF_CRC_ERRORS = "crc_errors"
 CONF_ROLLING_CODE = "rolling_code"
+CONF_MAC_ERRORS = "mac_errors"
+CONF_REPLAY_ERRORS = "replay_errors"
+
+_COUNTER_SCHEMA = sensor.sensor_schema(
+    unit_of_measurement=UNIT_EMPTY,
+    accuracy_decimals=0,
+    state_class=STATE_CLASS_TOTAL_INCREASING,
+    entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+)
 
 CONFIG_SCHEMA = cv.Schema(
     {
@@ -59,6 +71,8 @@ CONFIG_SCHEMA = cv.Schema(
             state_class=STATE_CLASS_TOTAL_INCREASING,
             entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
         ),
+        cv.Optional(CONF_MAC_ERRORS): _COUNTER_SCHEMA,
+        cv.Optional(CONF_REPLAY_ERRORS): _COUNTER_SCHEMA,
         cv.Optional(CONF_ROLLING_CODE): sensor.sensor_schema(
             unit_of_measurement=UNIT_EMPTY,
             accuracy_decimals=0,
@@ -80,6 +94,8 @@ async def to_code(config):
         (CONF_RSSI, var.set_rssi_sensor),
         (CONF_FRAMES_RECEIVED, var.set_frames_received_sensor),
         (CONF_CRC_ERRORS, var.set_crc_errors_sensor),
+        (CONF_MAC_ERRORS, var.set_mac_errors_sensor),
+        (CONF_REPLAY_ERRORS, var.set_replay_errors_sensor),
         (CONF_ROLLING_CODE, var.set_rolling_code_sensor),
     ):
         if key in config:

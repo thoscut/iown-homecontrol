@@ -96,7 +96,8 @@ iown_homecontrol:
   # The key must be the 16-byte system key your installation already uses; see
   # docs/SECURITY-MODEL.md for where it comes from. Keep it in secrets.yaml -
   # anyone holding it can operate every actuator in the installation.
-  # encryption_enabled: true
+  # Setting system_key turns authenticated sending on by itself; add
+  # `encryption_enabled: false` only if you really want plain frames.
   # system_key: !secret iohc_system_key
 
   # Command metadata sent with every execute frame.
@@ -114,9 +115,11 @@ iown_homecontrol:
 cover:
   - platform: iown_homecontrol
     name: "Living Room Blind"
-    # 0x00003F is the broadcast address: every actuator in range reacts to it.
-    # Useful for a first test, but replace it with the real node address.
-    target_address: 0x00003F
+    # REPLACE with the actuator's own 3-byte node address (Step 3 of
+    # docs/GETTING-STARTED.md shows how to find it). 0x00003F is the
+    # broadcast address and moves every paired actuator at once - the
+    # component warns if you use it.
+    target_address: 0x123456
     full_open_duration: 30s
     full_close_duration: 30s
     restore_mode: NO_RESTORE
@@ -141,6 +144,10 @@ sensor:
       name: "io-homecontrol Frames Received"
     crc_errors:
       name: "io-homecontrol CRC Errors"
+    # Goes up when a frame's MAC does not match system_key - the first thing
+    # to look at when an actuator ignores you or a copied key may be wrong.
+    mac_errors:
+      name: "io-homecontrol MAC Errors"
 
 # WiFi configuration
 wifi:

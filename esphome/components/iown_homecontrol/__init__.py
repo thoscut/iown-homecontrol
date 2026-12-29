@@ -243,6 +243,12 @@ def _validate_config(config):
             path=[CONF_TWO_WAY],
         )
 
+    # A system key without authenticated sending is almost always a mistake:
+    # a paired actuator ignores unauthenticated frames without a trace, so the
+    # covers look dead. Follow the key unless the user said otherwise.
+    if CONF_ENCRYPTION_ENABLED not in config:
+        config[CONF_ENCRYPTION_ENABLED] = CONF_SYSTEM_KEY in config
+
     if config[CONF_ENCRYPTION_ENABLED] and CONF_SYSTEM_KEY not in config:
         raise cv.Invalid(
             "encryption_enabled requires system_key: authenticated 1W frames "
@@ -283,7 +289,9 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_MOSI_PIN): cv.int_range(min=0, max=48),
             cv.Optional(CONF_MISO_PIN): cv.int_range(min=0, max=48),
             cv.Optional(CONF_SYSTEM_KEY): _validate_system_key,
-            cv.Optional(CONF_ENCRYPTION_ENABLED, default=False): cv.boolean,
+            # Defaults to on when system_key is given, off otherwise; see
+            # _validate_config().
+            cv.Optional(CONF_ENCRYPTION_ENABLED): cv.boolean,
             cv.Optional(CONF_ACEI, default=0x61): _validate_acei,
             cv.Optional(CONF_ORIGINATOR, default="USER"): cv.enum(
                 ORIGINATORS, upper=True

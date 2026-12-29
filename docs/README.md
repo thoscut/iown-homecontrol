@@ -74,7 +74,7 @@ flowchart TB
 
 ## Project Layout <!-- TODO Documentation/Project Layout Description -->
 
-> `scripts` - Random Scripts and CSode Snippets
+> `scripts` - Assorted scripts and code snippets
 >
 > [`scripts/renode`](https://github.com/Velocet/iown-homecontrol/blob/main/scripts/renode/README.md) - STM32 Firmware Emulation!!! (Thanks @Priveyes!)
 >

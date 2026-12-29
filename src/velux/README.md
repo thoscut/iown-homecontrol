@@ -1,21 +1,29 @@
 # Velux-Specific Support for io-homecontrol
 
-Comprehensive support for Velux roof windows (Dachfenster), blinds, and accessories with intelligent automation features.
+Helpers for driving Velux roof windows (Dachfenster), blinds and shutters over
+io-homecontrol: frame builders, model categories, preset positions and rain
+sensor parsing. The open/close/position path is confirmed on a real actuator;
+see [PRODUCTION_READINESS.md](../../PRODUCTION_READINESS.md) for what is not.
+
+> [!IMPORTANT]
+> A window that moves on its own can trap fingers or stay open in a storm.
+> Read [Automating windows and blinds safely](../../docs/SAFE-AUTOMATION.md)
+> before you automate one.
 
 ## Features
 
 ### 🪟 Roof Windows (Dachfenster)
 
-- **Predefined Ventilation Positions** (Lüftungsstellungen)
-  - Position 1: 10% - Minimal ventilation
-  - Position 2: 20% - Medium ventilation
-  - Position 3: 30% - Maximum ventilation
-  - Intelligent temperature-based recommendations
+- **Ventilation presets** (Lüftungsstellungen)
+  - Position 1: 10%, Position 2: 20%, Position 3: 30% - a convention of this
+    library, not a Velux specification
+  - The window's own "secured ventilation" position (`ventilate()`, Main
+    Parameter 0xD803)
+  - A simple temperature-to-preset helper (`get_recommended_ventilation()`)
 
-- **Rain Sensor Integration**
-  - Automatic rain detection
-  - Emergency closing on rain
-  - Configurable protection zones
+- **Rain sensor frames**
+  - Recognises the Execute a Velux rain sensor sends (originator 0x02)
+  - Builds a close command that names the rain sensor as its originator
 
 - **Supported Models**
   - GGL / GGU - Top-operated windows
@@ -36,8 +44,7 @@ Comprehensive support for Velux roof windows (Dachfenster), blinds, and accessor
 
 - **Smart Features**
   - Model-specific recommended positions
-  - Tilt support (venetian blinds)
-  - Heat protection automation
+  - Tilt via Functional Parameter 1 (direction not yet confirmed on hardware)
 
 ## Usage
 
@@ -216,91 +223,98 @@ Set it once on the hub:
 | KLI 310 | Wall switch | 1W Controller |
 | KLF 200 | Internet gateway | Gateway |
 
-## Intelligent Automations
+## Automation examples
 
-### Rain Protection
+These are Home Assistant automations (current `triggers:`/`actions:` syntax).
+The entity names are examples - put in your own. The ESPHome component does not
+provide a rain sensor entity yet, so the rain examples assume one from another
+integration (a weather service or a separate sensor).
 
-Automatically close windows when rain is detected:
+Before you use any of them, read
+[Automating windows and blinds safely](../../docs/SAFE-AUTOMATION.md). In short:
+the cover's state is an estimate, an automatic close is only safe where nobody
+can be in the way, and the window's own rain sensor is the first line of
+defence, not your automation.
+
+### Rain: tell me first
 
 ```yaml
 automation:
-  - id: auto_close_on_rain
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.rain_detected
+  - alias: "Rain while a roof window may be open"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.rain
         to: "on"
-    action:
-      - cover.close: all_windows
+    conditions:
+      - condition: state
+        entity_id: cover.roof_window
+        state: "open"
+    actions:
+      - action: notify.mobile_app_phone
+        data:
+          message: "It is raining and the roof window may be open."
 ```
 
-### Temperature-Based Ventilation
+For a window nobody can reach, add a close:
 
-Open windows based on indoor temperature:
+```yaml
+      - action: cover.close_cover
+        target:
+          entity_id: cover.roof_window
+```
+
+### Heat protection: exterior blinds
+
+Closing an *exterior* blind or shutter is low risk - nobody gets trapped in it -
+which makes it a good first automation.
+
+```yaml
+automation:
+  - alias: "Heat protection"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.outdoor_temperature
+        above: 28
+    actions:
+      - action: cover.close_cover
+        target:
+          entity_id: cover.roller_shutter
+```
+
+### Leaving home: a reminder, not an action
+
+The window state is an estimate, so this only reminds you. For a real
+"everything is closed" check, use window contacts.
+
+```yaml
+automation:
+  - alias: "Windows possibly open when leaving"
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.home_occupied
+        to: "off"
+    conditions:
+      - condition: state
+        entity_id: cover.roof_window
+        state: "open"
+    actions:
+      - action: notify.mobile_app_phone
+        data:
+          message: "The roof window may still be open."
+```
+
+### Temperature-based ventilation (C++)
 
 ```cpp
 uint8_t level = velux::get_recommended_ventilation(indoor_temp);
-// Returns 0-3 based on temperature:
-// < 18°C: 0 (closed)
-// 18-22°C: 1 (minimal)
-// 22-25°C: 2 (medium)
-// > 25°C: 3 (maximum)
-```
-
-### Heat Protection
-
-Close exterior blinds during hot weather:
-
-```yaml
-automation:
-  - id: heat_protection
-    trigger:
-      - platform: numeric_state
-        entity_id: sensor.outdoor_temp
-        above: 28
-    action:
-      - cover.close: exterior_blinds
-```
-
-### Night Mode
-
-Close windows and blackout blinds at sunset:
-
-```yaml
-automation:
-  - id: night_mode
-    trigger:
-      - platform: sun
-        event: sunset
-    action:
-      - cover.close: all_windows
-      - delay: 2min
-      - cover.close: blackout_blinds
-```
-
-### Security Check
-
-Alert if windows are open when leaving home:
-
-```yaml
-automation:
-  - id: security_check
-    trigger:
-      - platform: state
-        entity_id: binary_sensor.home_occupied
-        to: "off"
-    condition:
-      - condition: state
-        entity_id: binary_sensor.windows_open
-        state: "on"
-    action:
-      - service: notify.mobile_app
-        data:
-          message: "Windows still open!"
+// A rough heuristic, not a building-physics model:
+// < 18°C: 0 (closed), 18-22°C: 1, 22-25°C: 2, > 25°C: 3
 ```
 
 ## Ventilation Positions (Lüftungsstellungen)
 
-Velux windows have standardized ventilation positions for optimal air exchange without wide opening:
+This library offers three ventilation presets. The percentages are its own
+convention, not a Velux specification - adjust them to your window:
 
 | Position | Opening | Use Case | German |
 |----------|---------|----------|---------|
@@ -352,34 +366,32 @@ Rain shows up on air only as an Execute frame with Command Originator 0x02
 
 ## Finding Node IDs
 
-### Method 1: Device Label
+Every command goes to one actuator's 3-byte node address. Getting it right
+matters: the broadcast address `0x00003F` moves every paired product at once.
 
-Velux devices have a label with product info:
+### Method 1: Listen to the original remote (recommended)
 
-```
-VELUX [Model]
-S/N: AABBCC-1234-5678-90AB
-
-Node ID = AA BB CC (first 3 bytes of serial)
-```
-
-### Method 2: KLF 200 Gateway
-
-If you have a Velux KLF 200 gateway, connect via:
-- IP: http://velux-klf-XXXX.local (check sticker)
-- Default password: on device label
-
-Navigate to device list to see all node IDs.
-
-### Method 3: RTL-SDR Sniffing
-
-Use RTL-SDR to capture frames:
+Flash the listener firmware (see [Hardware bring-up](../../docs/HARDWARE-BRINGUP.md))
+or use an RTL-SDR, then press a button on the remote that drives the window.
+The **destination** address in the frame you see is the window's node address.
 
 ```bash
 rtl_433 -R 189 -f 868.9M -s 1000k -g 42.1
 ```
 
-Press button on device and note source address in decoded frame.
+Press once per product and write the addresses down with the room name.
+
+### Method 2: KLF 200 gateway
+
+The KLF 200's API reports an actuator address for each product it knows
+(`GW_GET_NODE_INFORMATION`). Whether its web interface shows it depends on the
+firmware version.
+
+### The product label
+
+The label carries the serial number and product code. Whether the node address
+can be read off it has not been confirmed for Velux products - check it against
+Method 1 before you rely on it.
 
 ## Model Detection
 
@@ -406,8 +418,11 @@ VeluxCategory category = velux::detect_category(
 
 ### Window Not Responding
 
-1. **Check node ID**: Verify 3-byte node ID is correct
-2. **Check system key**: Must match paired key
+1. **Check node ID**: Verify the cover's `target_address` is the window's
+   3-byte node address (see "Finding Node IDs")
+2. **Check system key**: Must match the installation's key. Setting
+   `system_key` turns authenticated sending on; a paired window ignores
+   unauthenticated frames without any sign
 3. **Check rain sensor**: May prevent opening if malfunction
 4. **Check limits**: Window may have position limits set
 5. **Battery level**: Solar/battery windows need sufficient charge
@@ -421,61 +436,10 @@ VeluxCategory category = velux::detect_category(
 
 ### Position Feedback
 
-Note: Most Velux windows use 1W mode and don't report position. Use `assumed_state: true` in ESPHome.
-
-For 2W devices (like KLF 200), position feedback is available.
-
-## Advanced Features
-
-### Custom Ventilation Schedules
-
-```yaml
-# Summer night cooling schedule
-automation:
-  - id: summer_night_cooling
-    trigger:
-      - platform: time
-        at: "22:00:00"
-    condition:
-      - condition: numeric_state
-        entity_id: sensor.outdoor_temp
-        below: 20
-      - condition: numeric_state
-        entity_id: sensor.indoor_temp
-        above: 24
-    action:
-      # Open windows for night cooling
-      - cover.control:
-          id: bedroom_window
-          position: 30%
-      - cover.control:
-          id: living_window
-          position: 20%
-
-  - id: summer_night_cooling_off
-    trigger:
-      - platform: time
-        at: "06:00:00"
-    action:
-      - cover.close: bedroom_window
-      - cover.close: living_window
-```
-
-### Multi-Room Climate Control
-
-```yaml
-script:
-  - id: climate_balance
-    then:
-      - lambda: |-
-          // Open windows in hot rooms, close in cool rooms
-          if (id(bedroom_temp).state > 25) {
-            id(bedroom_window).make_call().set_position(0.3).perform();
-          }
-          if (id(living_temp).state < 20) {
-            id(living_window).make_call().set_position(0.0).perform();
-          }
-```
+Most Velux windows are 1W and never report their position, so the ESPHome
+cover estimates it from travel times (`assumed_state: true`, the default). For
+actuators that do report status, `position_feedback: true` on the hub updates
+the cover from their authenticated frames.
 
 ## Contributing
 
@@ -495,7 +459,7 @@ For Velux-specific features and improvements:
 
 ## License
 
-CC-BY-SA-4.0 - See LICENSE file
+CC0 1.0 Universal - see the repository's [LICENSE](../../LICENSE) file.
 
 ## Disclaimer
 

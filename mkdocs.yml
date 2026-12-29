@@ -46,6 +46,7 @@ nav:
       - Commands: commands.md
       - Parameter: parameter/README.md
       - Security Model: SECURITY-MODEL.md
+      - Safe Automation: SAFE-AUTOMATION.md
       - Radio Setup: RADIO-SETUP.md
       - Hardware Bring-up: HARDWARE-BRINGUP.md
       - Velux Format: VELUX-FORMAT.md

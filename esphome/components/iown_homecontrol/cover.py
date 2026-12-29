@@ -1,12 +1,16 @@
 """ESPHome cover platform for io-homecontrol blinds, shutters and windows.
 
 Each cover is identified by the 3-byte node address of the actuator it drives.
-0x00003F is the io-homecontrol broadcast address, which every actuator in
-range will act on - handy for a first test, unsuitable for normal use.
+The address is required: it used to default to 0x00003F, the io-homecontrol
+broadcast address, so a cover whose `target_address` was forgotten silently
+drove every paired actuator in range. Broadcast is still accepted when written
+out explicitly, with a warning at validation time.
 
 Position is estimated from the configured travel durations, so it is reported
 as an assumed state unless you turn `assumed_state` off.
 """
+
+import logging
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
@@ -14,6 +18,8 @@ from esphome.components import cover
 from esphome.const import CONF_ID, CONF_RESTORE_MODE
 
 from . import iown_homecontrol_ns, IOWNHomeControlComponent
+
+_LOGGER = logging.getLogger(__name__)
 
 DEPENDENCIES = ["iown_homecontrol"]
 
@@ -38,7 +44,14 @@ BROADCAST_ADDRESS = 0x00003F
 
 
 def _validate_target_address(value):
-    return cv.hex_int_range(min=0x000000, max=0xFFFFFF)(value)
+    value = cv.hex_int_range(min=0x000000, max=0xFFFFFF)(value)
+    if value == BROADCAST_ADDRESS:
+        _LOGGER.warning(
+            "target_address 0x00003F is the broadcast address: every actuator "
+            "paired with this system key will move on this cover's commands. "
+            "Use it for a first test only, then put in the actuator's own address."
+        )
+    return value
 
 
 def _validate_durations(config):
@@ -54,9 +67,7 @@ CONFIG_SCHEMA = cv.All(
     .extend(
         {
             cv.GenerateID(CONF_IOWN_ID): cv.use_id(IOWNHomeControlComponent),
-            cv.Optional(
-                CONF_TARGET_ADDRESS, default=BROADCAST_ADDRESS
-            ): _validate_target_address,
+            cv.Required(CONF_TARGET_ADDRESS): _validate_target_address,
             cv.Optional(
                 CONF_FULL_OPEN_DURATION, default="30s"
             ): cv.positive_time_period_milliseconds,
